@@ -2,7 +2,7 @@
 
 use anchor_lang::prelude::*;
 
-declare_id!("Count3AcZucFDPSFBAeHkQ6AvttieKUkyJ8HiQGhQwe");
+declare_id!("DaiwQDz8ABHQvmaYPtL9Kw5PNFcu25RHt3PJUY19iU4T");
 
 #[program]
 pub mod tokenlottery {
