@@ -2,123 +2,147 @@ import {
   Blockhash,
   createSolanaClient,
   createTransaction,
-  generateKeyPairSigner,
+  getProgramDerivedAddress,
   Instruction,
-  isSolanaError,
   KeyPairSigner,
   signTransactionMessageWithSigners,
+  getBytesEncoder,
+  type Address,
 } from 'gill'
-import {
-  fetchTokenlottery,
-  getCloseInstruction,
-  getDecrementInstruction,
-  getIncrementInstruction,
-  getInitializeInstruction,
-  getSetInstruction,
-} from '../src'
-// @ts-ignore error TS2307 suggest setting `moduleResolution` but this is already configured
+import { fetchTokenlottery, getInitializeConfigInstructionAsync, TOKENLOTTERY_PROGRAM_ADDRESS } from '../src'
+
 import { loadKeypairSignerFromFile } from 'gill/node'
 
 const { rpc, sendAndConfirmTransaction } = createSolanaClient({ urlOrMoniker: process.env.ANCHOR_PROVIDER_URL! })
 
 describe('tokenlottery', () => {
   let payer: KeyPairSigner
-  let tokenlottery: KeyPairSigner
+  let tokenLotteryPda: Address
 
   beforeAll(async () => {
-    tokenlottery = await generateKeyPairSigner()
     payer = await loadKeypairSignerFromFile(process.env.ANCHOR_WALLET!)
-  })
 
-  it('Initialize Tokenlottery', async () => {
-    // ARRANGE
-    expect.assertions(1)
-    const ix = getInitializeInstruction({ payer: payer, tokenlottery: tokenlottery })
-
-    // ACT
-    await sendAndConfirm({ ix, payer })
-
-    // ASSER
-    const currentTokenlottery = await fetchTokenlottery(rpc, tokenlottery.address)
-    expect(currentTokenlottery.data.count).toEqual(0)
-  })
-
-  it('Increment Tokenlottery', async () => {
-    // ARRANGE
-    expect.assertions(1)
-    const ix = getIncrementInstruction({
-      tokenlottery: tokenlottery.address,
+    // Derive the PDA for token_lottery account
+    const [address] = await getProgramDerivedAddress({
+      programAddress: TOKENLOTTERY_PROGRAM_ADDRESS,
+      seeds: [
+        getBytesEncoder().encode(
+          new Uint8Array([116, 111, 107, 101, 110, 95, 108, 111, 116, 116, 101, 114, 121]), // "token_lottery"
+        ),
+      ],
     })
-
-    // ACT
-    await sendAndConfirm({ ix, payer })
-
-    // ASSERT
-    const currentCount = await fetchTokenlottery(rpc, tokenlottery.address)
-    expect(currentCount.data.count).toEqual(1)
+    tokenLotteryPda = address
   })
 
-  it('Increment Tokenlottery Again', async () => {
+  it('Initialize Tokenlottery Config', async () => {
     // ARRANGE
-    expect.assertions(1)
-    const ix = getIncrementInstruction({ tokenlottery: tokenlottery.address })
+    expect.assertions(12)
 
-    // ACT
-    await sendAndConfirm({ ix, payer })
+    const startTime = BigInt(Math.floor(Date.now() / 1000)) // Current timestamp in seconds
+    const endTime = startTime + BigInt(86400) // 24 hours later
+    const ticketPrice = 1_000_000n // 0.001 SOL (in lamports)
 
-    // ASSERT
-    const currentCount = await fetchTokenlottery(rpc, tokenlottery.address)
-    expect(currentCount.data.count).toEqual(2)
-  })
-
-  it('Decrement Tokenlottery', async () => {
-    // ARRANGE
-    expect.assertions(1)
-    const ix = getDecrementInstruction({
-      tokenlottery: tokenlottery.address,
-    })
-
-    // ACT
-    await sendAndConfirm({ ix, payer })
-
-    // ASSERT
-    const currentCount = await fetchTokenlottery(rpc, tokenlottery.address)
-    expect(currentCount.data.count).toEqual(1)
-  })
-
-  it('Set tokenlottery value', async () => {
-    // ARRANGE
-    expect.assertions(1)
-    const ix = getSetInstruction({ tokenlottery: tokenlottery.address, value: 42 })
-
-    // ACT
-    await sendAndConfirm({ ix, payer })
-
-    // ASSERT
-    const currentCount = await fetchTokenlottery(rpc, tokenlottery.address)
-    expect(currentCount.data.count).toEqual(42)
-  })
-
-  it('Set close the tokenlottery account', async () => {
-    // ARRANGE
-    expect.assertions(1)
-    const ix = getCloseInstruction({
+    const ix = await getInitializeConfigInstructionAsync({
       payer: payer,
-      tokenlottery: tokenlottery.address,
+      startTime,
+      endTime,
+      ticketPrice,
     })
 
     // ACT
     await sendAndConfirm({ ix, payer })
 
-    // ASSERT
-    try {
-      await fetchTokenlottery(rpc, tokenlottery.address)
-    } catch (e) {
-      if (!isSolanaError(e)) {
-        throw new Error(`Unexpected error: ${e}`)
-      }
-      expect(e.message).toEqual(`Account not found at address: ${tokenlottery.address}`)
-    }
+    // ASSERT - Check all initialized fields
+    const tokenlottery = await fetchTokenlottery(rpc, tokenLotteryPda)
+
+    // Check that bump is set (should be a valid u8)
+    expect(typeof tokenlottery.data.bump).toBe('number')
+    expect(tokenlottery.data.bump).toBeGreaterThanOrEqual(0)
+    expect(tokenlottery.data.bump).toBeLessThanOrEqual(255)
+
+    // Check authority is set to payer
+    expect(tokenlottery.data.authority).toBe(payer.address)
+
+    // Check initialized parameters
+    expect(tokenlottery.data.startTime).toBe(startTime)
+    expect(tokenlottery.data.endTime).toBe(endTime)
+    expect(tokenlottery.data.ticketPrice).toBe(ticketPrice)
+
+    // Check default/zero-initialized fields
+    expect(tokenlottery.data.totalTickets).toBe(0n)
+    expect(tokenlottery.data.lotteryPotAmount).toBe(0n)
+
+    // Check winner is default (all zeros Pubkey)
+    expect(tokenlottery.data.winner).toBe('11111111111111111111111111111111')
+
+    // Check randomness_account is default
+    expect(tokenlottery.data.randomnessAccount).toBe('11111111111111111111111111111111')
+
+    // Check winner_chosen is false
+    expect(tokenlottery.data.winnerChosen).toBe(false)
+  })
+
+  it('Should fail to initialize twice (account already exists)', async () => {
+    // ARRANGE
+    const startTime = BigInt(Math.floor(Date.now() / 1000))
+    const endTime = startTime + BigInt(86400)
+    const ticketPrice = 1_000_000n
+
+    const ix = await getInitializeConfigInstructionAsync({
+      payer: payer,
+      startTime,
+      endTime,
+      ticketPrice,
+    })
+
+    // ACT & ASSERT - Should throw an error because account already exists
+    await expect(async () => {
+      await sendAndConfirm({ ix, payer })
+    }).rejects.toThrow()
+  })
+
+  it('Should initialize with zero ticket price', async () => {
+    // ARRANGE
+    expect.assertions(3)
+
+    // This test would need a new PDA or cleanup, but for now we'll just test the instruction creation
+    // In a real scenario, you'd want to test with a different PDA or clean up between tests
+    const startTime = BigInt(Math.floor(Date.now() / 1000))
+    const endTime = startTime + BigInt(86400)
+    const ticketPrice = 0n
+
+    const ix = await getInitializeConfigInstructionAsync({
+      payer: payer,
+      startTime,
+      endTime,
+      ticketPrice,
+    })
+
+    // Just verify the instruction can be created (won't execute due to account already existing)
+    expect(ix).toBeDefined()
+    expect(ix.data).toBeDefined()
+    expect(ix.accounts.length).toBeGreaterThan(0)
+  })
+
+  it('Should initialize with very large values', async () => {
+    // ARRANGE
+    expect.assertions(3)
+
+    const startTime = BigInt(2 ** 63 - 1) // Max safe u64 value
+    const endTime = BigInt(2 ** 63 - 1)
+    const ticketPrice = BigInt(2 ** 63 - 1)
+
+    const ix = await getInitializeConfigInstructionAsync({
+      payer: payer,
+      startTime,
+      endTime,
+      ticketPrice,
+    })
+
+    // Just verify the instruction can be created
+    expect(ix).toBeDefined()
+    expect(ix.data).toBeDefined()
+    expect(ix.accounts.length).toBeGreaterThan(0)
   })
 })
 

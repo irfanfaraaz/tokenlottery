@@ -15,10 +15,16 @@ import {
   fetchEncodedAccounts,
   fixDecoderSize,
   fixEncoderSize,
+  getAddressDecoder,
+  getAddressEncoder,
+  getBooleanDecoder,
+  getBooleanEncoder,
   getBytesDecoder,
   getBytesEncoder,
   getStructDecoder,
   getStructEncoder,
+  getU64Decoder,
+  getU64Encoder,
   getU8Decoder,
   getU8Encoder,
   transformEncoder,
@@ -45,15 +51,47 @@ export function getTokenlotteryDiscriminatorBytes() {
   );
 }
 
-export type Tokenlottery = { discriminator: ReadonlyUint8Array; count: number };
+export type Tokenlottery = {
+  discriminator: ReadonlyUint8Array;
+  bump: number;
+  winner: Address;
+  winnerChosen: boolean;
+  startTime: bigint;
+  endTime: bigint;
+  lotteryPotAmount: bigint;
+  totalTickets: bigint;
+  ticketPrice: bigint;
+  authority: Address;
+  randomnessAccount: Address;
+};
 
-export type TokenlotteryArgs = { count: number };
+export type TokenlotteryArgs = {
+  bump: number;
+  winner: Address;
+  winnerChosen: boolean;
+  startTime: number | bigint;
+  endTime: number | bigint;
+  lotteryPotAmount: number | bigint;
+  totalTickets: number | bigint;
+  ticketPrice: number | bigint;
+  authority: Address;
+  randomnessAccount: Address;
+};
 
 export function getTokenlotteryEncoder(): FixedSizeEncoder<TokenlotteryArgs> {
   return transformEncoder(
     getStructEncoder([
       ['discriminator', fixEncoderSize(getBytesEncoder(), 8)],
-      ['count', getU8Encoder()],
+      ['bump', getU8Encoder()],
+      ['winner', getAddressEncoder()],
+      ['winnerChosen', getBooleanEncoder()],
+      ['startTime', getU64Encoder()],
+      ['endTime', getU64Encoder()],
+      ['lotteryPotAmount', getU64Encoder()],
+      ['totalTickets', getU64Encoder()],
+      ['ticketPrice', getU64Encoder()],
+      ['authority', getAddressEncoder()],
+      ['randomnessAccount', getAddressEncoder()],
     ]),
     (value) => ({ ...value, discriminator: TOKENLOTTERY_DISCRIMINATOR })
   );
@@ -62,7 +100,16 @@ export function getTokenlotteryEncoder(): FixedSizeEncoder<TokenlotteryArgs> {
 export function getTokenlotteryDecoder(): FixedSizeDecoder<Tokenlottery> {
   return getStructDecoder([
     ['discriminator', fixDecoderSize(getBytesDecoder(), 8)],
-    ['count', getU8Decoder()],
+    ['bump', getU8Decoder()],
+    ['winner', getAddressDecoder()],
+    ['winnerChosen', getBooleanDecoder()],
+    ['startTime', getU64Decoder()],
+    ['endTime', getU64Decoder()],
+    ['lotteryPotAmount', getU64Decoder()],
+    ['totalTickets', getU64Decoder()],
+    ['ticketPrice', getU64Decoder()],
+    ['authority', getAddressDecoder()],
+    ['randomnessAccount', getAddressDecoder()],
   ]);
 }
 
@@ -127,5 +174,5 @@ export async function fetchAllMaybeTokenlottery(
 }
 
 export function getTokenlotterySize(): number {
-  return 9;
+  return 146;
 }

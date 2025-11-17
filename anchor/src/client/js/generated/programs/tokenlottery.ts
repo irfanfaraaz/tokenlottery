@@ -14,11 +14,8 @@ import {
   type ReadonlyUint8Array,
 } from 'gill';
 import {
-  type ParsedCloseInstruction,
-  type ParsedDecrementInstruction,
-  type ParsedIncrementInstruction,
-  type ParsedInitializeInstruction,
-  type ParsedSetInstruction,
+  type ParsedInitializeConfigInstruction,
+  type ParsedInitializeLotteryInstruction,
 } from '../instructions';
 
 export const TOKENLOTTERY_PROGRAM_ADDRESS =
@@ -49,11 +46,8 @@ export function identifyTokenlotteryAccount(
 }
 
 export enum TokenlotteryInstruction {
-  Close,
-  Decrement,
-  Increment,
-  Initialize,
-  Set,
+  InitializeConfig,
+  InitializeLottery,
 }
 
 export function identifyTokenlotteryInstruction(
@@ -64,56 +58,23 @@ export function identifyTokenlotteryInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([98, 165, 201, 177, 108, 65, 206, 96])
+        new Uint8Array([208, 127, 21, 1, 194, 190, 196, 70])
       ),
       0
     )
   ) {
-    return TokenlotteryInstruction.Close;
+    return TokenlotteryInstruction.InitializeConfig;
   }
   if (
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([106, 227, 168, 59, 248, 27, 150, 101])
+        new Uint8Array([113, 199, 243, 247, 73, 217, 33, 11])
       ),
       0
     )
   ) {
-    return TokenlotteryInstruction.Decrement;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([11, 18, 104, 9, 104, 174, 59, 33])
-      ),
-      0
-    )
-  ) {
-    return TokenlotteryInstruction.Increment;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([175, 175, 109, 31, 13, 152, 155, 237])
-      ),
-      0
-    )
-  ) {
-    return TokenlotteryInstruction.Initialize;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([198, 51, 53, 241, 116, 29, 126, 194])
-      ),
-      0
-    )
-  ) {
-    return TokenlotteryInstruction.Set;
+    return TokenlotteryInstruction.InitializeLottery;
   }
   throw new Error(
     'The provided instruction could not be identified as a tokenlottery instruction.'
@@ -124,17 +85,8 @@ export type ParsedTokenlotteryInstruction<
   TProgram extends string = 'DaiwQDz8ABHQvmaYPtL9Kw5PNFcu25RHt3PJUY19iU4T',
 > =
   | ({
-      instructionType: TokenlotteryInstruction.Close;
-    } & ParsedCloseInstruction<TProgram>)
+      instructionType: TokenlotteryInstruction.InitializeConfig;
+    } & ParsedInitializeConfigInstruction<TProgram>)
   | ({
-      instructionType: TokenlotteryInstruction.Decrement;
-    } & ParsedDecrementInstruction<TProgram>)
-  | ({
-      instructionType: TokenlotteryInstruction.Increment;
-    } & ParsedIncrementInstruction<TProgram>)
-  | ({
-      instructionType: TokenlotteryInstruction.Initialize;
-    } & ParsedInitializeInstruction<TProgram>)
-  | ({
-      instructionType: TokenlotteryInstruction.Set;
-    } & ParsedSetInstruction<TProgram>);
+      instructionType: TokenlotteryInstruction.InitializeLottery;
+    } & ParsedInitializeLotteryInstruction<TProgram>);
