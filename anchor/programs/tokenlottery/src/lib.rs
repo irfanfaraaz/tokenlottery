@@ -192,12 +192,8 @@ pub struct InitializeLottery<'info> {
 
     pub metadata: UncheckedAccount<'info>,
 
-    #[account(mut,
-    seeds = [b"master_edition", token_metadata_program.key().as_ref(), collection_mint.key().as_ref(), b"edition".as_ref()],
-    bump,
-    seeds::program = token_metadata_program.key()
-    )]
-    ///CHECK: checked by metadata program
+    #[account(mut)]
+    ///CHECK: Master edition PDA - derived by Metaplex from metadata account
     pub master_edition: UncheckedAccount<'info>,
 
     //Programs

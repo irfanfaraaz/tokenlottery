@@ -156,7 +156,7 @@ export type InitializeLotteryAsyncInput<
   collectionMint?: Address<TAccountCollectionMint>;
   collectionTokenAccount?: Address<TAccountCollectionTokenAccount>;
   metadata?: Address<TAccountMetadata>;
-  masterEdition?: Address<TAccountMasterEdition>;
+  masterEdition: Address<TAccountMasterEdition>;
   systemProgram?: Address<TAccountSystemProgram>;
   tokenProgram?: Address<TAccountTokenProgram>;
   associatedTokenProgram?: Address<TAccountAssociatedTokenProgram>;
@@ -279,28 +279,6 @@ export async function getInitializeLotteryInstructionAsync<
         ),
         getAddressEncoder().encode(
           expectAddress(accounts.collectionMint.value)
-        ),
-      ],
-    });
-  }
-  if (!accounts.masterEdition.value) {
-    accounts.masterEdition.value = await getProgramDerivedAddress({
-      programAddress:
-        'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s' as Address<'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'>,
-      seeds: [
-        getBytesEncoder().encode(
-          new Uint8Array([
-            109, 97, 115, 116, 101, 114, 95, 101, 100, 105, 116, 105, 111, 110,
-          ])
-        ),
-        getAddressEncoder().encode(
-          expectAddress(accounts.tokenMetadataProgram.value)
-        ),
-        getAddressEncoder().encode(
-          expectAddress(accounts.collectionMint.value)
-        ),
-        getBytesEncoder().encode(
-          new Uint8Array([101, 100, 105, 116, 105, 111, 110])
         ),
       ],
     });
