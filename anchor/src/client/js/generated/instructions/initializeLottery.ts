@@ -68,6 +68,9 @@ export type InitializeLotteryInstruction<
   TAccountTokenMetadataProgram extends
     | string
     | AccountMeta<string> = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s',
+  TAccountRent extends
+    | string
+    | AccountMeta<string> = 'SysvarRent111111111111111111111111111111111',
   TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
   InstructionWithData<ReadonlyUint8Array> &
@@ -101,6 +104,9 @@ export type InitializeLotteryInstruction<
       TAccountTokenMetadataProgram extends string
         ? ReadonlyAccount<TAccountTokenMetadataProgram>
         : TAccountTokenMetadataProgram,
+      TAccountRent extends string
+        ? ReadonlyAccount<TAccountRent>
+        : TAccountRent,
       ...TRemainingAccounts,
     ]
   >;
@@ -144,6 +150,7 @@ export type InitializeLotteryAsyncInput<
   TAccountTokenProgram extends string = string,
   TAccountAssociatedTokenProgram extends string = string,
   TAccountTokenMetadataProgram extends string = string,
+  TAccountRent extends string = string,
 > = {
   payer: TransactionSigner<TAccountPayer>;
   collectionMint?: Address<TAccountCollectionMint>;
@@ -154,6 +161,7 @@ export type InitializeLotteryAsyncInput<
   tokenProgram?: Address<TAccountTokenProgram>;
   associatedTokenProgram?: Address<TAccountAssociatedTokenProgram>;
   tokenMetadataProgram?: Address<TAccountTokenMetadataProgram>;
+  rent?: Address<TAccountRent>;
 };
 
 export async function getInitializeLotteryInstructionAsync<
@@ -166,6 +174,7 @@ export async function getInitializeLotteryInstructionAsync<
   TAccountTokenProgram extends string,
   TAccountAssociatedTokenProgram extends string,
   TAccountTokenMetadataProgram extends string,
+  TAccountRent extends string,
   TProgramAddress extends Address = typeof TOKENLOTTERY_PROGRAM_ADDRESS,
 >(
   input: InitializeLotteryAsyncInput<
@@ -177,7 +186,8 @@ export async function getInitializeLotteryInstructionAsync<
     TAccountSystemProgram,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
-    TAccountTokenMetadataProgram
+    TAccountTokenMetadataProgram,
+    TAccountRent
   >,
   config?: { programAddress?: TProgramAddress }
 ): Promise<
@@ -191,7 +201,8 @@ export async function getInitializeLotteryInstructionAsync<
     TAccountSystemProgram,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
-    TAccountTokenMetadataProgram
+    TAccountTokenMetadataProgram,
+    TAccountRent
   >
 > {
   // Program address.
@@ -217,6 +228,7 @@ export async function getInitializeLotteryInstructionAsync<
       value: input.tokenMetadataProgram ?? null,
       isWritable: false,
     },
+    rent: { value: input.rent ?? null, isWritable: false },
   };
   const accounts = originalAccounts as Record<
     keyof typeof originalAccounts,
@@ -305,6 +317,10 @@ export async function getInitializeLotteryInstructionAsync<
     accounts.associatedTokenProgram.value =
       'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL' as Address<'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'>;
   }
+  if (!accounts.rent.value) {
+    accounts.rent.value =
+      'SysvarRent111111111111111111111111111111111' as Address<'SysvarRent111111111111111111111111111111111'>;
+  }
 
   const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
   return Object.freeze({
@@ -318,6 +334,7 @@ export async function getInitializeLotteryInstructionAsync<
       getAccountMeta(accounts.tokenProgram),
       getAccountMeta(accounts.associatedTokenProgram),
       getAccountMeta(accounts.tokenMetadataProgram),
+      getAccountMeta(accounts.rent),
     ],
     data: getInitializeLotteryInstructionDataEncoder().encode({}),
     programAddress,
@@ -331,7 +348,8 @@ export async function getInitializeLotteryInstructionAsync<
     TAccountSystemProgram,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
-    TAccountTokenMetadataProgram
+    TAccountTokenMetadataProgram,
+    TAccountRent
   >);
 }
 
@@ -345,6 +363,7 @@ export type InitializeLotteryInput<
   TAccountTokenProgram extends string = string,
   TAccountAssociatedTokenProgram extends string = string,
   TAccountTokenMetadataProgram extends string = string,
+  TAccountRent extends string = string,
 > = {
   payer: TransactionSigner<TAccountPayer>;
   collectionMint: Address<TAccountCollectionMint>;
@@ -355,6 +374,7 @@ export type InitializeLotteryInput<
   tokenProgram?: Address<TAccountTokenProgram>;
   associatedTokenProgram?: Address<TAccountAssociatedTokenProgram>;
   tokenMetadataProgram?: Address<TAccountTokenMetadataProgram>;
+  rent?: Address<TAccountRent>;
 };
 
 export function getInitializeLotteryInstruction<
@@ -367,6 +387,7 @@ export function getInitializeLotteryInstruction<
   TAccountTokenProgram extends string,
   TAccountAssociatedTokenProgram extends string,
   TAccountTokenMetadataProgram extends string,
+  TAccountRent extends string,
   TProgramAddress extends Address = typeof TOKENLOTTERY_PROGRAM_ADDRESS,
 >(
   input: InitializeLotteryInput<
@@ -378,7 +399,8 @@ export function getInitializeLotteryInstruction<
     TAccountSystemProgram,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
-    TAccountTokenMetadataProgram
+    TAccountTokenMetadataProgram,
+    TAccountRent
   >,
   config?: { programAddress?: TProgramAddress }
 ): InitializeLotteryInstruction<
@@ -391,7 +413,8 @@ export function getInitializeLotteryInstruction<
   TAccountSystemProgram,
   TAccountTokenProgram,
   TAccountAssociatedTokenProgram,
-  TAccountTokenMetadataProgram
+  TAccountTokenMetadataProgram,
+  TAccountRent
 > {
   // Program address.
   const programAddress = config?.programAddress ?? TOKENLOTTERY_PROGRAM_ADDRESS;
@@ -416,6 +439,7 @@ export function getInitializeLotteryInstruction<
       value: input.tokenMetadataProgram ?? null,
       isWritable: false,
     },
+    rent: { value: input.rent ?? null, isWritable: false },
   };
   const accounts = originalAccounts as Record<
     keyof typeof originalAccounts,
@@ -439,6 +463,10 @@ export function getInitializeLotteryInstruction<
     accounts.associatedTokenProgram.value =
       'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL' as Address<'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'>;
   }
+  if (!accounts.rent.value) {
+    accounts.rent.value =
+      'SysvarRent111111111111111111111111111111111' as Address<'SysvarRent111111111111111111111111111111111'>;
+  }
 
   const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
   return Object.freeze({
@@ -452,6 +480,7 @@ export function getInitializeLotteryInstruction<
       getAccountMeta(accounts.tokenProgram),
       getAccountMeta(accounts.associatedTokenProgram),
       getAccountMeta(accounts.tokenMetadataProgram),
+      getAccountMeta(accounts.rent),
     ],
     data: getInitializeLotteryInstructionDataEncoder().encode({}),
     programAddress,
@@ -465,7 +494,8 @@ export function getInitializeLotteryInstruction<
     TAccountSystemProgram,
     TAccountTokenProgram,
     TAccountAssociatedTokenProgram,
-    TAccountTokenMetadataProgram
+    TAccountTokenMetadataProgram,
+    TAccountRent
   >);
 }
 
@@ -484,6 +514,7 @@ export type ParsedInitializeLotteryInstruction<
     tokenProgram: TAccountMetas[6];
     associatedTokenProgram: TAccountMetas[7];
     tokenMetadataProgram: TAccountMetas[8];
+    rent: TAccountMetas[9];
   };
   data: InitializeLotteryInstructionData;
 };
@@ -496,7 +527,7 @@ export function parseInitializeLotteryInstruction<
     InstructionWithAccounts<TAccountMetas> &
     InstructionWithData<ReadonlyUint8Array>
 ): ParsedInitializeLotteryInstruction<TProgram, TAccountMetas> {
-  if (instruction.accounts.length < 9) {
+  if (instruction.accounts.length < 10) {
     // TODO: Coded error.
     throw new Error('Not enough accounts');
   }
@@ -518,6 +549,7 @@ export function parseInitializeLotteryInstruction<
       tokenProgram: getNextAccount(),
       associatedTokenProgram: getNextAccount(),
       tokenMetadataProgram: getNextAccount(),
+      rent: getNextAccount(),
     },
     data: getInitializeLotteryInstructionDataDecoder().decode(instruction.data),
   };
